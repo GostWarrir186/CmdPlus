@@ -17,3 +17,6 @@ build/
 *.cer
 *.mobileprovision
 .env
+
+# Local session handoff notes
+HANDOFF.md
