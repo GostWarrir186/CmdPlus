@@ -85,18 +85,26 @@ final class ClipboardStore {
         }
     }
 
+    /// Encoding hundreds of items can take a while, so it happens on a serial
+    /// background queue — in order, so an older save never overwrites a newer one.
     func save(synchronously: Bool) {
         // Don't overwrite the file before the old history has been read.
-        guard isLoaded, let data = try? JSONEncoder().encode(items) else { return }
+        guard isLoaded else { return }
+        let items = items
         let url = historyURL
-        if synchronously {
+        let write = {
+            guard let data = try? JSONEncoder().encode(items) else { return }
             try? data.write(to: url, options: .atomic)
+        }
+        if synchronously {
+            saveTask?.cancel()
+            Self.saveQueue.sync(execute: write)
         } else {
-            Task.detached(priority: .utility) {
-                try? data.write(to: url, options: .atomic)
-            }
+            Self.saveQueue.async(execute: write)
         }
     }
+
+    nonisolated private static let saveQueue = DispatchQueue(label: "CmdPlus.history-save", qos: .utility)
 
     // MARK: - Adding
 

@@ -17,7 +17,7 @@ nonisolated enum ImageLoader {
     /// NSCache frees itself under memory pressure.
     nonisolated(unsafe) private static let cache: NSCache<NSString, CGImage> = {
         let cache = NSCache<NSString, CGImage>()
-        cache.totalCostLimit = 150 * 1024 * 1024
+        cache.totalCostLimit = 50 * 1024 * 1024
         return cache
     }()
 

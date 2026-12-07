@@ -34,7 +34,8 @@ final class ClipboardMonitor {
         pollTask = Task { [weak self] in
             while !Task.isCancelled {
                 self?.poll()
-                try? await Task.sleep(for: .milliseconds(500))
+                // Tolerance lets macOS batch this wake-up with others — easier on the battery.
+                try? await Task.sleep(for: .milliseconds(500), tolerance: .milliseconds(150))
             }
         }
     }
@@ -81,7 +82,8 @@ final class ClipboardMonitor {
         // Prefer text when both are present (e.g. a spreadsheet cell).
         if let text = pasteboard.string(forType: .string),
            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            guard text.count <= Self.maxTextLength else { return nil }
+            // Pasteboard strings are UTF-16 inside, so this is instant; `count` would walk every character.
+            guard text.utf16.count <= Self.maxTextLength else { return nil }
             return .text(text)
         }
 

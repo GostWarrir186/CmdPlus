@@ -65,7 +65,7 @@ final class HistoryViewModel {
 
     static func filter(_ items: [ClipboardItem], by filter: Filter, terms: [String]) -> [ClipboardItem] {
         let matched = items.filter { item in
-            matches(item, filter: filter) && terms.allSatisfy { item.searchableText.localizedStandardContains($0) }
+            matches(item, filter: filter) && terms.allSatisfy(item.matches)
         }
         return matched.filter(\.isPinned) + matched.filter { !$0.isPinned }
     }

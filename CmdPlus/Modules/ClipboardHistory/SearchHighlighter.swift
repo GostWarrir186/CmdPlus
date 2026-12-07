@@ -5,6 +5,28 @@ enum SearchHighlighter {
     /// Flattens newlines and trims to `limit` characters. If the first match is far
     /// from the start, shows a snippet around it instead.
     static func preview(of text: String, terms: [String], limit: Int = 300) -> String {
+        // A row shows a few hundred characters at most, so only look at a window of
+        // the text around the first match. Flattening a whole 1 MB text on every
+        // redraw made scrolling the list stutter.
+        let (window, cutStart, cutEnd) = self.window(of: text, terms: terms, radius: limit * 2)
+        var snippet = flatPreview(of: window, terms: terms, limit: limit)
+        if cutStart && !snippet.hasPrefix("…") { snippet = "…" + snippet }
+        if cutEnd && !snippet.hasSuffix("…") { snippet += "…" }
+        return snippet
+    }
+
+    /// Up to `radius` characters on each side of the first match (or from the start).
+    private static func window(of text: String, terms: [String], radius: Int) -> (Substring, cutStart: Bool, cutEnd: Bool) {
+        let firstMatch = terms
+            .compactMap { text.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) }
+            .map(\.lowerBound)
+            .min() ?? text.startIndex
+        let start = text.index(firstMatch, offsetBy: -radius, limitedBy: text.startIndex) ?? text.startIndex
+        let end = text.index(firstMatch, offsetBy: radius, limitedBy: text.endIndex) ?? text.endIndex
+        return (text[start..<end], start > text.startIndex, end < text.endIndex)
+    }
+
+    private static func flatPreview(of text: Substring, terms: [String], limit: Int) -> String {
         let flat = text.split(whereSeparator: \.isNewline)
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

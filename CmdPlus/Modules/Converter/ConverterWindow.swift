@@ -126,6 +126,17 @@ struct ConverterOptionRows: View {
             ForEach(ConvertSize.allCases) { Text($0.title).tag($0) }
         }
 
+        if settings.format.isLossy {
+            qualityRow
+        }
+
+        if settings.format == .pdf {
+            Toggle("Combine images into one PDF", isOn: $settings.combineIntoOnePDF)
+        }
+    }
+
+    /// Only JPEG, HEIC and PDF have a quality setting; PNG and TIFF are lossless.
+    private var qualityRow: some View {
         LabeledContent {
             HStack {
                 Slider(value: $settings.quality, in: 0.1...1)
@@ -136,11 +147,6 @@ struct ConverterOptionRows: View {
             }
         } label: {
             Text("Quality")
-        }
-        .disabled(!settings.format.isLossy)
-
-        if settings.format == .pdf {
-            Toggle("Combine images into one PDF", isOn: $settings.combineIntoOnePDF)
         }
     }
 }

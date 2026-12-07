@@ -109,7 +109,13 @@ final class WindowMover {
     private var lastOtherApp: NSRunningApplication?
     private var activationObserver: NSObjectProtocol?
 
+    /// How long to wait for an app to answer. The default is about 6 s per call, so one
+    /// hung app froze CmdPlus (and the mouse tap on the same thread) for seconds.
+    static let messagingTimeout: Float = 0.3
+
     init() {
+        // Set on the system-wide element, it applies to every element in this process.
+        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), Self.messagingTimeout)
         if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != getpid() {
             lastOtherApp = front
         }

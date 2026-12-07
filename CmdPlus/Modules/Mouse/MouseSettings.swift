@@ -67,7 +67,9 @@ final class MouseSettings {
 
     /// True while the "+" field in Settings is waiting for a click, so the event
     /// tap lets every button through to it.
-    @ObservationIgnored var isCapturingButtons = false
+    @ObservationIgnored var isCapturingButtons = false {
+        didSet { if isCapturingButtons != oldValue { onChange() } }
+    }
     /// The module uses this to start or stop the event tap.
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private let defaults: UserDefaults
@@ -129,9 +131,14 @@ final class MouseSettings {
         modifiers = updated
     }
 
-    /// Roles whose key is held in these flags.
-    func activeRoles(for flags: CGEventFlags) -> Set<ScrollModifierRole> {
-        Set(modifiers.filter { flags.contains($0.value.eventFlag) }.map(\.key))
+    /// A copy the event tap reads on its own thread.
+    var config: MouseConfig {
+        MouseConfig(
+            reverseVertical: reverseVertical, reverseHorizontal: reverseHorizontal,
+            smoothness: smoothness, trackpadSimulation: trackpadSimulation,
+            speed: speed, precision: precision, modifiers: modifiers,
+            bindings: bindings, isCapturingButtons: isCapturingButtons
+        )
     }
 
     func bindings(forButton button: Int64) -> [ButtonBinding] {
@@ -167,5 +174,23 @@ final class MouseSettings {
         defaults.removeObject(forKey: "mouse.backShortcut")
         defaults.removeObject(forKey: "mouse.forwardShortcut")
         return result
+    }
+}
+
+/// A snapshot of the settings for the event tap thread. Plain values, safe to share.
+nonisolated struct MouseConfig: Sendable, Equatable {
+    var reverseVertical = false
+    var reverseHorizontal = false
+    var smoothness: ScrollSmoothness = .off
+    var trackpadSimulation = false
+    var speed: ScrollSpeed = .medium
+    var precision = false
+    var modifiers: [ScrollModifierRole: ScrollModifierKey] = [:]
+    var bindings: [ButtonBinding] = []
+    var isCapturingButtons = false
+
+    /// Roles whose key is held in these flags.
+    func activeRoles(for flags: CGEventFlags) -> Set<ScrollModifierRole> {
+        Set(modifiers.filter { flags.contains($0.value.eventFlag) }.map(\.key))
     }
 }

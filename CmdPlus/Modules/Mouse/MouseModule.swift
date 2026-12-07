@@ -22,7 +22,7 @@ final class MouseModule: AppModule {
 
     init(settings: MouseSettings = MouseSettings()) {
         self.settings = settings
-        eventTap = MouseEventTap(settings: settings)
+        eventTap = MouseEventTap()
     }
 
     func start() {
@@ -57,6 +57,7 @@ final class MouseModule: AppModule {
 
     /// Runs the tap only when it's allowed and there's something to do.
     private func updateEventTap() {
+        eventTap.update(settings.config)
         if hasAccess && settings.needsEventTap {
             eventTap.start()
         } else {

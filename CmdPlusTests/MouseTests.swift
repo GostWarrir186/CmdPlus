@@ -385,3 +385,19 @@ struct SmoothScrollerTests {
         #expect(MouseEventTap.phaseValue(.ended) == 4)
     }
 }
+
+@Suite("Mouse event tap")
+struct MouseEventTapTests {
+    @Test("Starts and stops on its own thread, and can restart right away",
+          .enabled(if: InputAccess.isGranted))
+    func startStop() {
+        let tap = MouseEventTap()
+        tap.update(MouseConfig(reverseVertical: true))
+        for _ in 0..<3 {
+            #expect(tap.start())
+            #expect(tap.isRunning)
+            tap.stop()
+            #expect(!tap.isRunning)
+        }
+    }
+}

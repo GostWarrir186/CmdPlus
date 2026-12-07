@@ -102,3 +102,34 @@ struct HistorySearchTests {
         #expect(preview.contains("ЦЕЛЬ"))
     }
 }
+
+@Suite("Search on big texts")
+struct BigTextSearchTests {
+    @Test("Preview of a huge text only shows a short snippet around the match")
+    func hugePreview() {
+        let filler = String(repeating: "lorem ipsum dolor\n", count: 50_000)
+        let text = filler + "needle here" + filler
+        let preview = SearchHighlighter.preview(of: text, terms: ["needle"], limit: 120)
+        #expect(preview.hasPrefix("…"))
+        #expect(preview.hasSuffix("…"))
+        #expect(preview.contains("needle here"))
+        #expect(preview.count <= 122)
+        #expect(!preview.contains("\n"))
+    }
+
+    @Test("Preview without terms starts at the beginning")
+    func startPreview() {
+        let text = "first line\nsecond line\n" + String(repeating: "x", count: 10_000)
+        let preview = SearchHighlighter.preview(of: text, terms: [], limit: 30)
+        #expect(preview.hasPrefix("first line second line"))
+        #expect(preview.hasSuffix("…"))
+    }
+
+    @Test("Search matches text, file paths and source app")
+    func matches() {
+        let item = ClipboardItem(kind: .files, filePaths: ["/Users/me/Report.pdf"], sourceAppName: "Finder")
+        #expect(item.matches("report"))
+        #expect(item.matches("finder"))
+        #expect(!item.matches("notes"))
+    }
+}

@@ -1,179 +1,46 @@
 import AppKit
 import Carbon.HIToolbox
 import CoreGraphics
+import Synchronization
 
 /// Intercepts scroll and side-button events system-wide.
 ///
-/// The tap lives on the main run loop and its callback does very little. It only
-/// exists while there's something to do (see `MouseSettings.needsEventTap`), and
-/// the smooth-scrolling timer only runs while a glide is in progress.
+/// The tap runs on its own thread, so a busy main thread (SwiftUI layout, saving
+/// history, a slow app answering Accessibility calls) never delays scrolling or
+/// makes macOS switch the tap off. It only exists while there's something to do
+/// (see `MouseSettings.needsEventTap`), and the glide timer only runs mid-glide.
+///
+/// Call `start`, `stop` and `update` from the main thread.
 final class MouseEventTap {
     /// Marks events CmdPlus posts itself, so the tap lets them through untouched.
     nonisolated static let syntheticMarker: Int64 = 0x434D_4450 // "CMDP"
 
-    private let settings: MouseSettings
-    private var tap: CFMachPort?
-    private var source: CFRunLoopSource?
-    /// Buttons whose press we swallowed, so we swallow the release too.
-    private var swallowedButtons: Set<Int64> = []
-    /// Buttons currently held down as a middle click.
-    private var middleClickButtons: Set<Int64> = []
-    /// A single click waiting to see whether a second one follows.
-    private var pendingClick: DispatchWorkItem?
+    private let config = SharedConfig()
+    private var worker: TapWorker?
 
-    private var scroller = SmoothScroller()
-    private var glideTimer: Timer?
-    /// Modifier keys of the last real wheel event, reused for the glide.
-    private var glideFlags: CGEventFlags = []
+    var isRunning: Bool { worker != nil }
 
-    private lazy var eventSource: CGEventSource? = {
-        let source = CGEventSource(stateID: .combinedSessionState)
-        source?.userData = Self.syntheticMarker
-        return source
-    }()
-
-    init(settings: MouseSettings) {
-        self.settings = settings
+    /// Settings changed — the tap thread picks them up with the next event.
+    func update(_ newConfig: MouseConfig) {
+        config.value.withLock { $0 = newConfig }
     }
-
-    var isRunning: Bool { tap != nil }
 
     /// Returns `false` if the system refused (usually: no Accessibility permission).
     @discardableResult
     func start() -> Bool {
-        guard tap == nil else { return true }
-        let types: [CGEventType] = [.scrollWheel, .otherMouseDown, .otherMouseUp, .otherMouseDragged]
-        let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: mouseEventTapCallback,
-            userInfo: Unmanaged.passUnretained(self).toOpaque()
-        ) else { return false }
-        let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-        self.tap = tap
-        self.source = source
+        guard worker == nil else { return true }
+        let worker = TapWorker(config: config)
+        guard worker.start() else { return false }
+        self.worker = worker
         return true
     }
 
     func stop() {
-        stopGlide()
-        guard let tap else { return }
-        CGEvent.tapEnable(tap: tap, enable: false)
-        if let source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
-        CFMachPortInvalidate(tap)
-        self.tap = nil
-        source = nil
-        swallowedButtons = []
-        middleClickButtons = []
-        pendingClick?.cancel()
-        pendingClick = nil
+        worker?.stop()
+        worker = nil
     }
 
-    /// Returns `nil` to drop the event.
-    fileprivate func handle(_ type: CGEventType, _ event: CGEvent) -> CGEvent? {
-        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-            // The system switches slow or interrupted taps off — switch it back on.
-            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
-            return event
-        }
-        if event.getIntegerValueField(.eventSourceUserData) == Self.syntheticMarker {
-            return event
-        }
-
-        switch type {
-        case .scrollWheel:
-            return handleScroll(event)
-        case .otherMouseDown:
-            return handleButtonDown(event)
-        case .otherMouseUp:
-            return handleButtonUp(event)
-        case .otherMouseDragged:
-            let button = event.getIntegerValueField(.mouseEventButtonNumber)
-            return swallowedButtons.contains(button) ? nil : event
-        default:
-            return event
-        }
-    }
-
-    // MARK: - Scrolling
-
-    private func handleScroll(_ event: CGEvent) -> CGEvent? {
-        guard Self.isFromScrollWheel(event) else { return event }
-
-        let input = ScrollPlanner.Input(
-            wholeVertical: Double(event.getIntegerValueField(.scrollWheelEventDeltaAxis1)),
-            acceleratedVertical: event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1),
-            wholeHorizontal: Double(event.getIntegerValueField(.scrollWheelEventDeltaAxis2)),
-            acceleratedHorizontal: event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2),
-            flags: event.flags
-        )
-
-        switch ScrollPlanner.plan(input, settings: settings) {
-        case .zoom(let zoomIn):
-            KeyCombo(zoomIn ? kVK_ANSI_Equal : kVK_ANSI_Minus, .maskCommand).post()
-            return nil
-
-        case .scroll(let vertical, let horizontal, let removeFlags):
-            var flags = event.flags
-            flags.subtract(removeFlags)
-
-            guard let fraction = settings.smoothness.stepFraction else {
-                Self.write(event, vertical: vertical, horizontal: horizontal)
-                event.flags = flags
-                return event
-            }
-
-            // Replace the notch with a glide.
-            scroller.stepFraction = fraction
-            scroller.add(dx: horizontal * ScrollPlanner.pixelsPerLine, dy: vertical * ScrollPlanner.pixelsPerLine)
-            glideFlags = flags
-            startGlide()
-            return nil
-        }
-    }
-
-    private func startGlide() {
-        guard glideTimer == nil else { return }
-        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.glideFrame() }
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        glideTimer = timer
-        glideFrame()
-    }
-
-    private func stopGlide() {
-        glideTimer?.invalidate()
-        glideTimer = nil
-        scroller = SmoothScroller(stepFraction: scroller.stepFraction)
-    }
-
-    private func glideFrame() {
-        guard let step = scroller.step() else {
-            stopGlide()
-            return
-        }
-        let simulateTrackpad = settings.trackpadSimulation
-        // Without trackpad phases there's nothing to "end".
-        if step.phase == .ended && !simulateTrackpad { return }
-        if step.phase != .ended && step.dx == 0 && step.dy == 0 { return }
-        guard let event = CGEvent(scrollWheelEvent2Source: eventSource, units: .pixel,
-                                  wheelCount: 2, wheel1: step.dy, wheel2: step.dx, wheel3: 0)
-        else { return }
-        if simulateTrackpad {
-            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: Self.phaseValue(step.phase))
-        }
-        event.flags = glideFlags
-        // No location and not the HID level: posting there with a position
-        // would pull the cursor back to where the glide started. A fresh event
-        // already carries the current cursor position.
-        event.post(tap: .cgSessionEventTap)
-    }
+    // MARK: - Pure helpers (tested)
 
     /// Values of `kCGScrollPhase…` (began 1, changed 2, ended 4).
     nonisolated static func phaseValue(_ phase: SmoothScroller.Phase) -> Int64 {
@@ -209,34 +76,224 @@ final class MouseEventTap {
         event.setIntegerValueField(point, value: Int64((lines * 10).rounded()))
         event.setDoubleValueField(fixed, value: lines)
     }
+}
+
+/// Settings shared between the main thread (writes) and the tap thread (reads).
+nonisolated private final class SharedConfig: Sendable {
+    let value = Mutex(MouseConfig())
+}
+
+/// Everything that runs on the tap thread. One worker per start, so a restart
+/// never shares state with a thread that's still shutting down.
+/// All mutable state below is touched only on that thread.
+nonisolated private final class TapWorker: @unchecked Sendable {
+    private let config: SharedConfig
+    private var tap: CFMachPort?
+    /// The tap thread's run loop, for stopping it from the main thread.
+    private let runLoop = Mutex<CFRunLoop?>(nil)
+
+    /// Buttons whose press we swallowed, so we swallow the release too.
+    private var swallowedButtons: Set<Int64> = []
+    /// Buttons currently held down as a middle click.
+    private var middleClickButtons: Set<Int64> = []
+    /// A single click waiting to see whether a second one follows.
+    private var pendingClick: Timer?
+
+    private var scroller = SmoothScroller()
+    private var glideTimer: Timer?
+    /// Modifier keys and trackpad setting of the last real wheel event, reused for the glide.
+    private var glideFlags: CGEventFlags = []
+    private var glideTrackpad = false
+
+    private let eventSource: CGEventSource?
+
+    init(config: SharedConfig) {
+        self.config = config
+        eventSource = CGEventSource(stateID: .combinedSessionState)
+        eventSource?.userData = MouseEventTap.syntheticMarker
+    }
+
+    /// Creates the tap here (so a refusal is reported right away) and runs it on a new thread.
+    func start() -> Bool {
+        let types: [CGEventType] = [.scrollWheel, .otherMouseDown, .otherMouseUp, .otherMouseDragged]
+        let mask = types.reduce(CGEventMask(0)) { $0 | (1 << $1.rawValue) }
+        guard let tap = CGEvent.tapCreate(
+            tap: .cgSessionEventTap,
+            place: .headInsertEventTap,
+            options: .defaultTap,
+            eventsOfInterest: mask,
+            callback: mouseEventTapCallback,
+            userInfo: Unmanaged.passUnretained(self).toOpaque()
+        ) else { return false }
+        self.tap = tap
+
+        let ready = DispatchSemaphore(value: 0)
+        // The thread keeps the worker alive until its run loop stops.
+        let thread = Thread { [self] in
+            let loop = CFRunLoopGetCurrent()
+            runLoop.withLock { $0 = loop }
+            guard let tap = self.tap else { return }
+            let source = CFMachPortCreateRunLoopSource(nil, tap, 0)
+            CFRunLoopAddSource(loop, source, .commonModes)
+            CGEvent.tapEnable(tap: tap, enable: true)
+            ready.signal()
+            CFRunLoopRun()
+            // Stopped: clean up on this thread, where the state lives.
+            CFRunLoopRemoveSource(loop, source, .commonModes)
+            stopGlide()
+            pendingClick?.invalidate()
+            pendingClick = nil
+            self.tap = nil
+        }
+        thread.name = "CmdPlus Mouse"
+        thread.qualityOfService = .userInteractive
+        thread.start()
+        ready.wait()
+        return true
+    }
+
+    /// Called on the main thread.
+    func stop() {
+        guard let loop = runLoop.withLock({ $0 }) else { return }
+        // Disable first so no event waits on a stopping thread.
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) { [self] in
+            if let tap {
+                CGEvent.tapEnable(tap: tap, enable: false)
+                CFMachPortInvalidate(tap)
+            }
+            CFRunLoopStop(CFRunLoopGetCurrent())
+        }
+        CFRunLoopWakeUp(loop)
+    }
+
+    /// Returns `nil` to drop the event.
+    func handle(_ type: CGEventType, _ event: CGEvent) -> CGEvent? {
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            // The system switches slow or interrupted taps off — switch it back on.
+            if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
+            return event
+        }
+        if event.getIntegerValueField(.eventSourceUserData) == MouseEventTap.syntheticMarker {
+            return event
+        }
+
+        let settings = config.value.withLock { $0 }
+        switch type {
+        case .scrollWheel:
+            return handleScroll(event, settings: settings)
+        case .otherMouseDown:
+            return handleButtonDown(event, settings: settings)
+        case .otherMouseUp:
+            return handleButtonUp(event)
+        case .otherMouseDragged:
+            let button = event.getIntegerValueField(.mouseEventButtonNumber)
+            return swallowedButtons.contains(button) ? nil : event
+        default:
+            return event
+        }
+    }
+
+    // MARK: - Scrolling
+
+    private func handleScroll(_ event: CGEvent, settings: MouseConfig) -> CGEvent? {
+        guard MouseEventTap.isFromScrollWheel(event) else { return event }
+
+        let input = ScrollPlanner.Input(
+            wholeVertical: Double(event.getIntegerValueField(.scrollWheelEventDeltaAxis1)),
+            acceleratedVertical: event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis1),
+            wholeHorizontal: Double(event.getIntegerValueField(.scrollWheelEventDeltaAxis2)),
+            acceleratedHorizontal: event.getDoubleValueField(.scrollWheelEventFixedPtDeltaAxis2),
+            flags: event.flags
+        )
+
+        switch ScrollPlanner.plan(input, config: settings) {
+        case .zoom(let zoomIn):
+            KeyCombo(zoomIn ? kVK_ANSI_Equal : kVK_ANSI_Minus, .maskCommand).post()
+            return nil
+
+        case .scroll(let vertical, let horizontal, let removeFlags):
+            var flags = event.flags
+            flags.subtract(removeFlags)
+
+            guard let fraction = settings.smoothness.stepFraction else {
+                MouseEventTap.write(event, vertical: vertical, horizontal: horizontal)
+                event.flags = flags
+                return event
+            }
+
+            // Replace the notch with a glide.
+            scroller.stepFraction = fraction
+            scroller.add(dx: horizontal * ScrollPlanner.pixelsPerLine, dy: vertical * ScrollPlanner.pixelsPerLine)
+            glideFlags = flags
+            glideTrackpad = settings.trackpadSimulation
+            startGlide()
+            return nil
+        }
+    }
+
+    private func startGlide() {
+        guard glideTimer == nil else { return }
+        let timer = Timer(timeInterval: 1.0 / 120.0, repeats: true) { [weak self] _ in
+            self?.glideFrame()
+        }
+        RunLoop.current.add(timer, forMode: .common)
+        glideTimer = timer
+        glideFrame()
+    }
+
+    private func stopGlide() {
+        glideTimer?.invalidate()
+        glideTimer = nil
+        scroller = SmoothScroller(stepFraction: scroller.stepFraction)
+    }
+
+    private func glideFrame() {
+        guard let step = scroller.step() else {
+            stopGlide()
+            return
+        }
+        // Without trackpad phases there's nothing to "end".
+        if step.phase == .ended && !glideTrackpad { return }
+        if step.phase != .ended && step.dx == 0 && step.dy == 0 { return }
+        guard let event = CGEvent(scrollWheelEvent2Source: eventSource, units: .pixel,
+                                  wheelCount: 2, wheel1: step.dy, wheel2: step.dx, wheel3: 0)
+        else { return }
+        if glideTrackpad {
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: MouseEventTap.phaseValue(step.phase))
+        }
+        event.flags = glideFlags
+        // No location and not the HID level: posting there with a position
+        // would pull the cursor back to where the glide started. A fresh event
+        // already carries the current cursor position.
+        event.post(tap: .cgSessionEventTap)
+    }
 
     // MARK: - Buttons
 
-    private func handleButtonDown(_ event: CGEvent) -> CGEvent? {
+    private func handleButtonDown(_ event: CGEvent, settings: MouseConfig) -> CGEvent? {
         let button = event.getIntegerValueField(.mouseEventButtonNumber)
         // The "+" field in Settings needs to see the real click.
         guard !settings.isCapturingButtons else { return event }
 
         let clickCount = event.getIntegerValueField(.mouseEventClickState)
         let plan = ButtonPlanner.plan(button: button, clickCount: clickCount, bindings: settings.bindings)
+        let location = event.location
 
         switch plan {
         case .passThrough:
             return event
         case .perform(let binding):
-            pendingClick?.cancel()
+            pendingClick?.invalidate()
             pendingClick = nil
-            run(binding, at: event.location, holding: true)
+            run(binding, at: location, holding: true)
         case .waitForDoubleClick(let binding):
-            pendingClick?.cancel()
-            let work = DispatchWorkItem { [weak self] in
-                MainActor.assumeIsolated {
-                    self?.pendingClick = nil
-                    self?.run(binding, at: event.location, holding: false)
-                }
+            pendingClick?.invalidate()
+            let timer = Timer(timeInterval: NSEvent.doubleClickInterval, repeats: false) { [weak self] _ in
+                self?.pendingClick = nil
+                self?.run(binding, at: location, holding: false)
             }
-            pendingClick = work
-            DispatchQueue.main.asyncAfter(deadline: .now() + NSEvent.doubleClickInterval, execute: work)
+            RunLoop.current.add(timer, forMode: .common)
+            pendingClick = timer
         }
         swallowedButtons.insert(button)
         return nil
@@ -266,7 +323,9 @@ final class MouseEventTap {
                 postMiddle(.otherMouseUp, at: location)
             }
         case .openApp(let url):
-            NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            DispatchQueue.main.async {
+                NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+            }
         case .customShortcut:
             binding.shortcut?.combo.post()
         }
@@ -278,16 +337,14 @@ final class MouseEventTap {
     }
 }
 
-/// C callback for the tap. It runs on the main run loop, so stepping onto the
-/// main actor is safe.
-private func mouseEventTapCallback(
+/// C callback for the tap. Runs on the tap thread.
+nonisolated private func mouseEventTapCallback(
     proxy: CGEventTapProxy,
     type: CGEventType,
     event: CGEvent,
     userInfo: UnsafeMutableRawPointer?
 ) -> Unmanaged<CGEvent>? {
     guard let userInfo else { return Unmanaged.passUnretained(event) }
-    let tap = Unmanaged<MouseEventTap>.fromOpaque(userInfo).takeUnretainedValue()
-    let result = MainActor.assumeIsolated { tap.handle(type, event) }
-    return result.map { Unmanaged.passUnretained($0) }
+    let worker = Unmanaged<TapWorker>.fromOpaque(userInfo).takeUnretainedValue()
+    return worker.handle(type, event).map { Unmanaged.passUnretained($0) }
 }

@@ -25,7 +25,12 @@ nonisolated enum ScrollPlanner {
         var flags: CGEventFlags
     }
 
+    @MainActor
     static func plan(_ input: Input, settings: MouseSettings) -> Plan {
+        plan(input, config: settings.config)
+    }
+
+    static func plan(_ input: Input, config settings: MouseConfig) -> Plan {
         let roles = settings.activeRoles(for: input.flags)
         let usedFlags = roles.reduce(CGEventFlags()) { $0.union(settings.modifiers[$1]?.eventFlag ?? []) }
 

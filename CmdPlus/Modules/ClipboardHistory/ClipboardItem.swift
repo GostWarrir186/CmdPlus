@@ -60,11 +60,11 @@ nonisolated struct ClipboardItem: Identifiable, Codable, Equatable, Sendable {
     }
 
     /// What search looks at.
-    var searchableText: String {
-        var parts: [String] = []
-        if let text { parts.append(text) }
-        if let filePaths { parts.append(contentsOf: filePaths) }
-        if let sourceAppName { parts.append(sourceAppName) }
-        return parts.joined(separator: "\n")
+    /// Search looks at the text, file paths and source app — each on its own,
+    /// without gluing a possibly huge text into a new string on every keystroke.
+    func matches(_ term: String) -> Bool {
+        if let text, text.localizedStandardContains(term) { return true }
+        if let filePaths, filePaths.contains(where: { $0.localizedStandardContains(term) }) { return true }
+        return sourceAppName?.localizedStandardContains(term) ?? false
     }
 }
