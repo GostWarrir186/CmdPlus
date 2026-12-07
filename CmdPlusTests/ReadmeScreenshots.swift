@@ -110,7 +110,6 @@ struct ReadmeScreenshots {
             scheme: .dark
         )
 
-        try await snapshot(AppLogo(), name: "logo", scheme: .light)
     }
 
     /// The title bar renders as a black band over the top of the content, so we add
@@ -173,27 +172,6 @@ private struct Showcase<Content: View>: View {
 }
 
 /// App mark for the README header: ⌘ on a blue squircle.
-private struct AppLogo: View {
-    var body: some View {
-        RoundedRectangle(cornerRadius: 58, style: .continuous)
-            .fill(LinearGradient(colors: [Color(red: 0.25, green: 0.55, blue: 1.0), Color(red: 0.36, green: 0.25, blue: 0.95)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay {
-                Image(systemName: "command")
-                    .font(.system(size: 120, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            .overlay(alignment: .topTrailing) {
-                Image(systemName: "plus")
-                    .font(.system(size: 54, weight: .heavy))
-                    .foregroundStyle(.white.opacity(0.9))
-                    .padding(26)
-            }
-            .frame(width: 256, height: 256)
-            .padding(20)
-    }
-}
-
 /// Believable sample history.
 private enum DemoData {
     static func write(to directory: URL) throws {
