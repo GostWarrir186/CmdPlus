@@ -6,6 +6,7 @@ import Observation
 final class ConverterSettings {
     private enum Key {
         static let format = "converter.format"
+        static let mode = "converter.mode"
         static let quality = "converter.quality"
         static let size = "converter.size"
         static let removeMetadata = "converter.removeMetadata"
@@ -13,6 +14,9 @@ final class ConverterSettings {
         static let destination = "converter.destination"
     }
 
+    var mode: ConverterMode {
+        didSet { defaults.set(mode.rawValue, forKey: Key.mode) }
+    }
     var format: ConvertFormat {
         didSet { defaults.set(format.rawValue, forKey: Key.format) }
     }
@@ -36,6 +40,7 @@ final class ConverterSettings {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        mode = defaults.string(forKey: Key.mode).flatMap(ConverterMode.init) ?? .convert
         format = defaults.string(forKey: Key.format).flatMap(ConvertFormat.init) ?? .jpeg
         let savedQuality = defaults.object(forKey: Key.quality) as? Double ?? 0.85
         quality = min(max(savedQuality, 0.1), 1)
@@ -45,10 +50,11 @@ final class ConverterSettings {
         destination = defaults.string(forKey: Key.destination).flatMap(ConvertDestination.init) ?? .sameFolder
     }
 
-    /// A snapshot for one run. `format` overrides the saved one (Finder menu items pick their own).
-    func options(format override: ConvertFormat? = nil) -> ConversionOptions {
+    /// A snapshot for one run. Finder menu items pass their own mode and format.
+    func options(mode modeOverride: ConverterMode? = nil, format override: ConvertFormat? = nil) -> ConversionOptions {
         ConversionOptions(
             format: override ?? format,
+            compress: (modeOverride ?? mode) == .compress,
             quality: quality,
             size: size,
             removeMetadata: removeMetadata,

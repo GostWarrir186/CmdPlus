@@ -3,7 +3,7 @@ import SwiftUI
 /// Menu bar tile: a click opens the converter window; files dropped on it convert right away.
 struct ConverterTileView: View {
     let module: ConverterModule
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.closePanel) private var dismiss
     @State private var isTargeted = false
 
     var body: some View {
@@ -24,6 +24,8 @@ struct ConverterTileView: View {
         }
         .dropDestination(for: URL.self) { urls, _ in
             module.convert(urls)
+            // Photos to compress wait in the window with their sizes — show it.
+            if module.settings.mode == .compress { open() }
             return true
         } isTargeted: { isTargeted = $0 }
         .help(Text("Open the converter or drop files here"))

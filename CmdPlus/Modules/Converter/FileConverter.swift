@@ -31,7 +31,7 @@ nonisolated struct ConversionJob: Sendable, Equatable {
         var jobs: [ConversionJob] = []
         var images: [URL] = []
         var unsupported: [URL] = []
-        let combine = options.format == .pdf && options.combineIntoOnePDF
+        let combine = !options.compress && options.format == .pdf && options.combineIntoOnePDF
 
         for url in urls {
             switch ConvertInputKind(url: url) {
@@ -59,6 +59,8 @@ nonisolated enum ConversionError: Error, Sendable, Equatable {
     case passwordProtected
     case alreadyPDF
     case writeFailed
+    case cantCompressPDF
+    case notSmaller
 
     var message: String {
         switch self {
@@ -67,6 +69,8 @@ nonisolated enum ConversionError: Error, Sendable, Equatable {
         case .passwordProtected: String(localized: "The PDF is password-protected")
         case .alreadyPDF: String(localized: "Already a PDF")
         case .writeFailed: String(localized: "Couldn't save the result")
+        case .cantCompressPDF: String(localized: "PDFs can't be compressed yet")
+        case .notSmaller: String(localized: "Already as small as it gets")
         }
     }
 }
@@ -76,8 +80,14 @@ nonisolated struct ConversionResult: Sendable, Identifiable {
     let inputs: [URL]
     let outputs: [URL]
     let error: ConversionError?
+    /// File sizes before and after, in bytes.
+    var inputBytes: Int64 = 0
+    var outputBytes: Int64 = 0
 
     var succeeded: Bool { error == nil }
+
+    /// Bytes saved; negative when the result is bigger.
+    var savedBytes: Int64 { succeeded ? inputBytes - outputBytes : 0 }
 }
 
 /// Converts images and PDFs with system frameworks only (ImageIO, Core Graphics).
@@ -90,12 +100,60 @@ nonisolated enum FileConverter {
     static let maxRenderedSide: CGFloat = 10_000
 
     static func run(_ job: ConversionJob, options: ConversionOptions) -> ConversionResult {
+        let inputBytes = job.inputs.reduce(0) { $0 + fileSize($1) }
         do {
-            let outputs = try convert(job, options: options)
-            return ConversionResult(inputs: job.inputs, outputs: outputs, error: nil)
+            let outputs = try options.compress ? compress(job, options: options) : convert(job, options: options)
+            var result = ConversionResult(inputs: job.inputs, outputs: outputs, error: nil)
+            result.inputBytes = inputBytes
+            result.outputBytes = outputs.reduce(0) { $0 + fileSize($1) }
+            return result
         } catch {
-            return ConversionResult(inputs: job.inputs, outputs: [], error: error as? ConversionError ?? .writeFailed)
+            var result = ConversionResult(inputs: job.inputs, outputs: [], error: error as? ConversionError ?? .writeFailed)
+            result.inputBytes = inputBytes
+            return result
         }
+    }
+
+    static func fileSize(_ url: URL) -> Int64 {
+        Int64((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0)
+    }
+
+    /// Same format, smaller file: "Photo compressed.jpg". A result that isn't
+    /// smaller than the original is thrown away.
+    private static func compress(_ job: ConversionJob, options: ConversionOptions) throws -> [URL] {
+        guard let input = job.inputs.first else { return [] }
+        guard job.kind == .image else { throw ConversionError.cantCompressPDF }
+        let (data, format) = try compressedData(input, options: options)
+        guard Int64(data.count) < fileSize(input) else { throw ConversionError.notSmaller }
+
+        let folder = options.outputFolder ?? input.deletingLastPathComponent()
+        let name = String(localized: "\(input.deletingPathExtension().lastPathComponent) compressed")
+        let output = uniqueURL(in: folder, name: name, extension: format.fileExtension)
+        do {
+            try data.write(to: output, options: .atomic)
+        } catch {
+            throw ConversionError.writeFailed
+        }
+        return [output]
+    }
+
+    /// Size the compressed file would have — encoded in memory exactly as `compress` would
+    /// write it, so the preview matches the result. Nil for files that can't be compressed.
+    static func estimatedCompressedSize(_ input: URL, options: ConversionOptions) -> Int64? {
+        guard ConvertInputKind(url: input) == .image,
+              let (data, _) = try? compressedData(input, options: options) else { return nil }
+        return Int64(data.count)
+    }
+
+    /// The image re-encoded in its own format with the chosen quality and size.
+    private static func compressedData(_ input: URL, options: ConversionOptions) throws -> (Data, ConvertFormat) {
+        let type = (try? input.resourceValues(forKeys: [.contentTypeKey]))?.contentType
+            ?? UTType(filenameExtension: input.pathExtension)
+        var settings = options
+        settings.format = ConvertFormat.keeping(type)
+        let loaded = try loadImage(input, maxPixels: options.size.maxPixels)
+        let image = settings.format.supportsTransparency ? loaded.image : flattened(loaded.image)
+        return (try encode(image, properties: loaded.properties, options: settings), settings.format)
     }
 
     private static func convert(_ job: ConversionJob, options: ConversionOptions) throws -> [URL] {
@@ -176,8 +234,19 @@ nonisolated enum FileConverter {
     private static let neutralMetadata: [CFString] = [kCGImagePropertyDPIWidth, kCGImagePropertyDPIHeight]
 
     static func write(_ image: CGImage, properties: [CFString: Any], to url: URL, options: ConversionOptions) throws {
-        guard let destination = CGImageDestinationCreateWithURL(
-            url as CFURL, options.format.type.identifier as CFString, 1, nil
+        let data = try encode(image, properties: properties, options: options)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            throw ConversionError.writeFailed
+        }
+    }
+
+    /// Encodes an image in `options.format`, in memory.
+    static func encode(_ image: CGImage, properties: [CFString: Any], options: ConversionOptions) throws -> Data {
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(
+            data, options.format.type.identifier as CFString, 1, nil
         ) else {
             throw ConversionError.writeFailed
         }
@@ -193,10 +262,8 @@ nonisolated enum FileConverter {
             output[kCGImageDestinationLossyCompressionQuality] = options.quality
         }
         CGImageDestinationAddImage(destination, image, output as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else {
-            try? FileManager.default.removeItem(at: url)
-            throw ConversionError.writeFailed
-        }
+        guard CGImageDestinationFinalize(destination) else { throw ConversionError.writeFailed }
+        return data as Data
     }
 
     static func hasAlpha(_ image: CGImage) -> Bool {

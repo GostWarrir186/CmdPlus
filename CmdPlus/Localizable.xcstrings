@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ compressed" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ сжато"
+          }
+        }
+      }
+    },
     "%lld" : {
       "localizations" : {
         "ru" : {
@@ -191,6 +201,16 @@
         }
       }
     },
+    "Action" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Действие"
+          }
+        }
+      }
+    },
     "Add a mouse button" : {
       "localizations" : {
         "ru" : {
@@ -267,6 +287,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Уже PDF"
+          }
+        }
+      }
+    },
+    "Already as small as it gets" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Меньше не получилось"
+          }
+        }
+      }
+    },
+    "Also Open by Holding the Pointer" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывать и при удержании курсора"
           }
         }
       }
@@ -531,6 +571,16 @@
         }
       }
     },
+    "Click the notch — or the top center of a screen without one — and the CmdPlus panel slides out of it. You can also just rest the pointer there." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите на чёлку (или вверху по центру экрана без неё) — и панель CmdPlus выедет прямо из неё. Можно и просто задержать там курсор."
+          }
+        }
+      }
+    },
     "Click the window you want to move, then press its shortcut — for example ⌃⌥← puts it on the left half." : {
       "localizations" : {
         "ru" : {
@@ -651,6 +701,26 @@
         }
       }
     },
+    "Compress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжать"
+          }
+        }
+      }
+    },
+    "Compress · drop files here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сжатие · перетащите файлы"
+          }
+        }
+      }
+    },
     "Conversion" : {
       "localizations" : {
         "ru" : {
@@ -671,12 +741,12 @@
         }
       }
     },
-    "Convert images and PDFs: HEIC, JPEG, PNG, TIFF, PDF." : {
+    "Convert and compress images and PDFs: HEIC, JPEG, PNG, TIFF, PDF." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Конвертация картинок и PDF: HEIC, JPEG, PNG, TIFF, PDF."
+            "value" : "Конвертация и сжатие картинок и PDF: HEIC, JPEG, PNG, TIFF, PDF."
           }
         }
       }
@@ -777,6 +847,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Не удалось сохранить результат"
+          }
+        }
+      }
+    },
+    "Custom Color" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Свой цвет"
           }
         }
       }
@@ -998,6 +1078,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удерживайте клавишу во время прокрутки. Чтобы поменять её, нажмите на поле и затем ⇧, ⌃, ⌥ или ⌘."
+          }
+        }
+      }
+    },
+    "Hold the Pointer For" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Держать курсор"
           }
         }
       }
@@ -1382,6 +1472,16 @@
         }
       }
     },
+    "Notch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чёлка"
+          }
+        }
+      }
+    },
     "Number of Items" : {
       "localizations" : {
         "ru" : {
@@ -1402,16 +1502,6 @@
         }
       }
     },
-    "Only mice with a scroll wheel are affected. Trackpads and Magic Mouse keep the behavior set in System Settings." : {
-      "localizations" : {
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Действует только на мыши с колёсиком. Трекпад и Magic Mouse работают так, как задано в Системных настройках."
-          }
-        }
-      }
-    },
     "Open Clipboard History" : {
       "localizations" : {
         "ru" : {
@@ -1428,6 +1518,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Открыть конвертер…"
+          }
+        }
+      }
+    },
+    "Open From the Notch" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывать из чёлки"
           }
         }
       }
@@ -1462,12 +1562,12 @@
         }
       }
     },
-    "Or Control-click files in Finder and choose Quick Actions → Convert to JPEG, PNG or PDF." : {
+    "Or Control-click files in Finder and choose Quick Actions → Convert to JPEG, PNG, PDF or Compress Images." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Или нажмите на файлы в Finder с Control и выберите «Быстрые действия» → «Конвертировать в JPEG», PNG или PDF."
+            "value" : "Или нажмите на файлы в Finder с Control и выберите «Быстрые действия» → «Конвертировать в JPEG», PNG, PDF или «Сжать картинки»."
           }
         }
       }
@@ -1498,6 +1598,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Оригиналы не меняются: результат сохраняется новыми файлами."
+          }
+        }
+      }
+    },
+    "Outline Color" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цвет контура"
+          }
+        }
+      }
+    },
+    "PDFs can't be compressed yet" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF пока нельзя сжать"
           }
         }
       }
@@ -1670,6 +1790,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Читает HEIC, JPEG, PNG, WebP, TIFF, GIF, BMP, RAW и PDF. Многостраничный PDF превращается в папку с картинками."
+          }
+        }
+      }
+    },
+    "Ready to Compress" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К сжатию"
+          }
+        }
+      }
+    },
+    "Ready to compress: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "К сжатию: %lld"
           }
         }
       }
@@ -2055,6 +2195,16 @@
         }
       }
     },
+    "The faster you spin the wheel, the further it scrolls, and quick swipes in a row speed up. Only mice with a scroll wheel are affected — trackpads and Magic Mouse keep the behavior set in System Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чем быстрее крутите колесо, тем дальше прокрутка, а несколько быстрых свайпов подряд разгоняют её. Действует только на мыши с колесом — трекпад и Magic Mouse работают по системным настройкам."
+          }
+        }
+      }
+    },
     "Theme" : {
       "localizations" : {
         "ru" : {
@@ -2251,6 +2401,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Масштаб"
+          }
+        }
+      }
+    },
+    "s" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "с"
+          }
+        }
+      }
+    },
+    "saved %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "сэкономлено %@"
+          }
+        }
+      }
+    },
+    "won't get smaller" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "меньше не станет"
           }
         }
       }

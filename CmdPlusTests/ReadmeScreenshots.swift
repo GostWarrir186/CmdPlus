@@ -80,6 +80,29 @@ struct ReadmeScreenshots {
             scheme: .dark
         )
 
+        // Notch island, charging and open, on a dark backdrop like a real menu bar.
+        for phase in [NotchModel.Phase.charging, .open] {
+            let model = NotchModel()
+            model.notchSize = CGSize(width: 179, height: 32)
+            model.phase = phase
+            // Long enough that the snapshot catches the outline halfway.
+            model.holdSeconds = 4
+            try await snapshot(
+                NotchIslandView(model: model)
+                    .environment(ModuleManager.shared)
+                    .frame(width: 440, height: phase == .open ? 520 : 90)
+                    .background(alignment: .top) {
+                        // Stand-in for the hardware notch, which screenshots can't show.
+                        ZStack(alignment: .top) {
+                            Color(white: 0.3)
+                            UnevenRoundedRectangle(bottomLeadingRadius: 10, bottomTrailingRadius: 10).fill(.black).frame(width: 179, height: 32)
+                        }
+                    },
+                name: "notch-\(phase)",
+                scheme: .dark
+            )
+        }
+
         // Converter: convert a few generated files so the window shows real results.
         let converterSettings = ConverterSettings(defaults: env.defaults)
         converterSettings.format = .heic
@@ -98,6 +121,25 @@ struct ReadmeScreenshots {
             name: "converter",
             scheme: .dark
         )
+        // Compress preview: photos waiting with their future size.
+        converterSettings.mode = .compress
+        converterSettings.quality = 0.6
+        let compressor = ConverterModule(settings: converterSettings)
+        compressor.convert(Array(demoFiles.prefix(3)))
+        while compressor.pending.contains(where: \.isEstimating) { try await Task.sleep(for: .milliseconds(50)) }
+        try await snapshot(
+            Showcase(scheme: .dark) {
+                ConverterView(module: compressor)
+                    .frame(height: 620)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .clipShape(.rect(cornerRadius: 16))
+            },
+            name: "compress",
+            scheme: .dark
+        )
+        compressor.stop()
+        converterSettings.mode = .convert
+
         try await snapshot(
             Showcase(scheme: .dark) {
                 ConverterSettingsView(module: converter)

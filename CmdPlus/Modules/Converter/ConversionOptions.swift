@@ -43,6 +43,16 @@ nonisolated enum ConvertFormat: String, CaseIterable, Identifiable, Sendable {
     var supportsTransparency: Bool {
         self != .jpeg
     }
+
+    /// The format to keep when compressing a file of this type. Formats macOS
+    /// can't write (WebP, GIF, BMP, RAW…) become JPEG.
+    static func keeping(_ type: UTType?) -> ConvertFormat {
+        guard let type else { return .jpeg }
+        if type.conforms(to: .heic) || type.conforms(to: .heif) { return .heic }
+        if type.conforms(to: .png) { return .png }
+        if type.conforms(to: .tiff) { return .tiff }
+        return .jpeg
+    }
 }
 
 /// Largest side of the result, in pixels. Images are never enlarged.
@@ -72,6 +82,20 @@ nonisolated enum ConvertSize: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What the converter does with dropped files.
+nonisolated enum ConverterMode: String, CaseIterable, Identifiable, Sendable {
+    case convert, compress
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .convert: "Convert"
+        case .compress: "Compress"
+        }
+    }
+}
+
 /// Where converted files go.
 nonisolated enum ConvertDestination: String, CaseIterable, Identifiable, Sendable {
     case sameFolder, downloads
@@ -88,6 +112,8 @@ nonisolated enum ConvertDestination: String, CaseIterable, Identifiable, Sendabl
 
 nonisolated struct ConversionOptions: Sendable, Equatable {
     var format: ConvertFormat = .jpeg
+    /// Keep each image's own format and only make it smaller; `format` is ignored.
+    var compress = false
     /// 0...1, used by lossy formats.
     var quality: Double = 0.85
     var size: ConvertSize = .original

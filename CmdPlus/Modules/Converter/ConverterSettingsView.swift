@@ -14,7 +14,7 @@ struct ConverterSettingsView: View {
                     Image(systemName: "menubar.rectangle")
                 }
                 Label {
-                    Text("Or Control-click files in Finder and choose Quick Actions → Convert to JPEG, PNG or PDF.")
+                    Text("Or Control-click files in Finder and choose Quick Actions → Convert to JPEG, PNG, PDF or Compress Images.")
                 } icon: {
                     Image(systemName: "contextualmenu.and.cursorarrow")
                 }

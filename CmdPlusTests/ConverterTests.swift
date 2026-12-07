@@ -261,3 +261,132 @@ struct ConverterTests {
         #expect(result.outputs.first?.deletingLastPathComponent().standardizedFileURL == target.standardizedFileURL)
     }
 }
+
+@Suite("Compressing")
+struct CompressTests {
+    private func folder() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appending(path: "CmdPlusCompress-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// A noisy photo-like JPEG saved at top quality — big, so there's room to shrink.
+    private func photo(in folder: URL, name: String = "photo.jpg", type: UTType = .jpeg) -> URL {
+        let width = 800, height = 600
+        let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        var generator = SystemRandomNumberGenerator()
+        for y in stride(from: 0, to: height, by: 4) {
+            for x in stride(from: 0, to: width, by: 4) {
+                context.setFillColor(CGColor(red: .random(in: 0...1, using: &generator), green: CGFloat(x) / CGFloat(width),
+                                             blue: CGFloat(y) / CGFloat(height), alpha: 1))
+                context.fill(CGRect(x: x, y: y, width: 4, height: 4))
+            }
+        }
+        let url = folder.appending(path: name)
+        let destination = CGImageDestinationCreateWithURL(url as CFURL, type.identifier as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, context.makeImage()!, [kCGImageDestinationLossyCompressionQuality: 1.0] as CFDictionary)
+        CGImageDestinationFinalize(destination)
+        return url
+    }
+
+    @Test("Keeps the format, saves a smaller copy and reports both sizes")
+    func compressesJPEG() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let input = photo(in: dir)
+        let options = ConversionOptions(compress: true, quality: 0.5)
+
+        let result = FileConverter.run(ConversionJob(inputs: [input], kind: .image), options: options)
+        let output = try #require(result.outputs.first)
+        #expect(result.succeeded)
+        let name = "photo"
+        #expect(output.lastPathComponent == String(localized: "\(name) compressed") + ".jpg")
+        #expect(output.pathExtension == "jpg")
+        #expect(result.inputBytes == FileConverter.fileSize(input))
+        #expect(result.outputBytes < result.inputBytes)
+        #expect(result.savedBytes > 0)
+        // The original is untouched.
+        #expect(FileManager.default.fileExists(atPath: input.path))
+    }
+
+    @Test("HEIC stays HEIC, others that can't be written become JPEG")
+    func keepsFormat() {
+        #expect(ConvertFormat.keeping(.heic) == .heic)
+        #expect(ConvertFormat.keeping(.png) == .png)
+        #expect(ConvertFormat.keeping(.jpeg) == .jpeg)
+        #expect(ConvertFormat.keeping(.webP) == .jpeg)
+        #expect(ConvertFormat.keeping(.gif) == .jpeg)
+    }
+
+    @Test("A copy that isn't smaller is thrown away")
+    func notSmaller() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        // Already compressed hard: re-saving at top quality can only grow.
+        let input = photo(in: dir)
+        let small = FileConverter.run(ConversionJob(inputs: [input], kind: .image), options: ConversionOptions(compress: true, quality: 0.2))
+        let tiny = try #require(small.outputs.first)
+
+        let again = FileConverter.run(ConversionJob(inputs: [tiny], kind: .image), options: ConversionOptions(compress: true, quality: 1))
+        #expect(again.error == .notSmaller)
+        #expect(again.outputs.isEmpty)
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+        #expect(leftovers.count == 2)
+    }
+
+    @Test("PDFs aren't compressed yet, and images aren't combined when compressing")
+    func pdfAndPlan() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pdf = dir.appending(path: "doc.pdf")
+        var box = CGRect(x: 0, y: 0, width: 100, height: 100)
+        let context = CGContext(pdf as CFURL, mediaBox: &box, nil)!
+        context.beginPage(mediaBox: &box); context.endPage(); context.closePDF()
+
+        let result = FileConverter.run(ConversionJob(inputs: [pdf], kind: .pdf), options: ConversionOptions(compress: true))
+        #expect(result.error == .cantCompressPDF)
+
+        let a = photo(in: dir, name: "a.jpg"), b = photo(in: dir, name: "b.jpg")
+        let plan = ConversionJob.plan([a, b], options: ConversionOptions(format: .pdf, compress: true))
+        #expect(plan.jobs.count == 2)
+    }
+
+    @Test("The preview size is exactly the size of the compressed file")
+    func estimateMatches() throws {
+        let dir = try folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let input = photo(in: dir)
+        let options = ConversionOptions(compress: true, quality: 0.6, size: .px640)
+
+        let estimate = try #require(FileConverter.estimatedCompressedSize(input, options: options))
+        let result = FileConverter.run(ConversionJob(inputs: [input], kind: .image), options: options)
+        #expect(result.outputBytes == estimate)
+        #expect(FileConverter.estimatedCompressedSize(dir.appending(path: "missing.jpg"), options: options) == nil)
+    }
+
+    @Test("In Compress mode dropped photos wait with their sizes until Compress is pressed")
+    func pendingFlow() async throws {
+        let dir = try folder()
+        let env = TestEnvironment()
+        defer { try? FileManager.default.removeItem(at: dir); env.cleanUp() }
+        let settings = ConverterSettings(defaults: env.defaults)
+        settings.mode = .compress
+        settings.quality = 0.4
+        let module = ConverterModule(settings: settings)
+        let input = photo(in: dir)
+
+        module.convert([input])
+        #expect(module.pending.count == 1)
+        #expect(module.results.isEmpty)
+        while module.pending.contains(where: \.isEstimating) { try await Task.sleep(for: .milliseconds(20)) }
+        let estimate = try #require(module.pending.first?.estimatedBytes)
+        #expect(estimate < module.pendingOriginalBytes)
+
+        module.compressPending()
+        #expect(module.pending.isEmpty)
+        while module.isConverting { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(module.results.first?.outputBytes == estimate)
+        module.stop()
+    }
+}

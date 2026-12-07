@@ -55,7 +55,7 @@ Instead of a dozen separate menu bar apps, CmdPlus gives you one lightweight app
 | 📋 | [Clipboard History](#clipboard-history) | Everything you copy, one shortcut away |
 | 🖱️ | [Mouse](#mouse) | Smooth scrolling and actions for any mouse button |
 | 🪟 | [Windows](#windows) | Move and resize windows from the keyboard or the menu bar |
-| 🔁 | [Converter](#converter) | Convert images and PDFs: HEIC, JPEG, PNG, TIFF, PDF |
+| 🔁 | [Converter](#converter) | Convert and compress images and PDFs: HEIC, JPEG, PNG, TIFF, PDF |
 
 Every module can be turned on or off in **Settings**. Mouse and Windows are off until you turn them on.
 
@@ -96,7 +96,9 @@ Everything you copy (text, images, files) is one shortcut away.
 
 Make a regular mouse feel right on a Mac.
 
-- **Smooth scrolling** for wheel mice — Off, Regular or High — with optional **trackpad simulation**, so apps like Safari react to the wheel like to a trackpad.
+- **Smooth scrolling** for wheel mice — Off, Regular (snappy) or High (long, floaty inertia). Each glide moves steadily, then slows down like a real object, and covers exactly the distance you scrolled.
+- The faster you spin the wheel, the further each notch goes; a few quick swipes in a row speed up even more for long pages.
+- **Trackpad simulation**: the wheel sends trackpad-style gesture and momentum events, so apps like Safari react to it like to a trackpad.
 - **Speed** (Low, Medium, High) and **Precision**: move the wheel slowly for fine control.
 - **Keyboard modifiers** while scrolling: scroll horizontally (⇧), zoom (⌘), scroll swiftly (⌃) or precisely (⌥) — all reassignable.
 - **Reverse scrolling** for the wheel only. Trackpads and Magic Mouse keep the system settings.
@@ -145,13 +147,14 @@ Put the window you're working in exactly where you want it — laid out like mac
 
 ### Converter
 
-Turn a HEIC from your iPhone into a JPEG, a screenshot into a PDF, or a PDF into images — without opening Preview.
+Turn a HEIC from your iPhone into a JPEG, a screenshot into a PDF or a PDF into images, and shrink heavy photos — without opening Preview.
 
 - **Drop files** on the Converter window (click its tile in the menu bar) or straight on the tile.
 - **From Finder**: Control-click files → **Quick Actions** (or **Services**) → **Convert to JPEG**, **PNG** or **PDF**.
 - Formats: **JPEG, PNG, HEIC, TIFF and PDF**. Reads HEIC, JPEG, PNG, WebP, TIFF, GIF, BMP, RAW and PDF.
 - **Size**: keep the original or shrink the long side to 3840, 2560, 1920, 1280 or 640 px. Images are never enlarged.
 - **Quality** slider for JPEG, HEIC and PDF.
+- **Compress** photos without changing their format: pick a quality and, optionally, a smaller size. Each result shows the size before and after; a copy that isn't smaller is discarded. From Finder: **Compress Images**.
 - Several images can become **one PDF**, a page each. A multi-page PDF becomes a folder of images.
 - Optionally **remove location and camera info**.
 - Originals are never touched: results are saved next to them (or in Downloads) with Finder-style names like `Photo 2.jpg`.
