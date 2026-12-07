@@ -36,7 +36,7 @@ struct MouseSettingsView: View {
             } header: {
                 Text("Scrolling")
             } footer: {
-                Text("Only mice with a scroll wheel are affected. Trackpads and Magic Mouse keep the behavior set in System Settings.")
+                Text("The faster you spin the wheel, the further it scrolls, and quick swipes in a row speed up. Only mice with a scroll wheel are affected — trackpads and Magic Mouse keep the behavior set in System Settings.")
             }
 
             Section {

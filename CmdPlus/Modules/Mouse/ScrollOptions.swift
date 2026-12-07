@@ -14,15 +14,7 @@ nonisolated enum ScrollSmoothness: String, CaseIterable, Identifiable, Sendable 
         }
     }
 
-    /// Share of the remaining distance covered per frame at 120 fps.
-    /// Regular ≈ 0.2 s glide, High ≈ 0.4 s.
-    var stepFraction: Double? {
-        switch self {
-        case .off: nil
-        case .regular: 0.14
-        case .high: 0.07
-        }
-    }
+    var isSmooth: Bool { self != .off }
 }
 
 nonisolated enum ScrollSpeed: String, CaseIterable, Identifiable, Sendable {

@@ -57,6 +57,39 @@ nonisolated enum ScrollPlanner {
         return .scroll(vertical: vertical, horizontal: horizontal, removeFlags: usedFlags)
     }
 
+    /// One wheel notch while smooth scrolling is on: which way to glide and how much
+    /// to scale it. The distance itself comes from `ScrollAnimator` and the wheel's speed.
+    enum TickPlan: Equatable {
+        case zoom(zoomIn: Bool)
+        /// `dx`/`dy` are −1, 0 or 1 after reversing and ⇧-to-horizontal.
+        case glide(dx: Double, dy: Double, multiplier: Double, removeFlags: CGEventFlags)
+    }
+
+    static func tick(_ input: Input, config settings: MouseConfig) -> TickPlan {
+        let roles = settings.activeRoles(for: input.flags)
+        let usedFlags = roles.reduce(CGEventFlags()) { $0.union(settings.modifiers[$1]?.eventFlag ?? []) }
+        var vertical = sign(input.wholeVertical != 0 ? input.wholeVertical : input.acceleratedVertical)
+        var horizontal = sign(input.wholeHorizontal != 0 ? input.wholeHorizontal : input.acceleratedHorizontal)
+
+        if roles.contains(.zoom) {
+            return .zoom(zoomIn: vertical * (settings.reverseVertical ? -1 : 1) > 0)
+        }
+        if settings.reverseVertical { vertical = -vertical }
+        if settings.reverseHorizontal { horizontal = -horizontal }
+        if roles.contains(.horizontal) {
+            horizontal = horizontal != 0 ? horizontal : vertical
+            vertical = 0
+        }
+        var multiplier = 1.0
+        if roles.contains(.swift) { multiplier *= swiftMultiplier }
+        if roles.contains(.precise) { multiplier *= preciseMultiplier }
+        return .glide(dx: horizontal, dy: vertical, multiplier: multiplier, removeFlags: usedFlags)
+    }
+
+    private static func sign(_ value: Double) -> Double {
+        value > 0 ? 1 : value < 0 ? -1 : 0
+    }
+
     /// A slow notch reports one whole line but only ~0.1 accelerated. Normally a
     /// notch scrolls at least a line; with Precision, slow notches stay small.
     static func lines(whole: Double, accelerated: Double, precise: Bool) -> Double {

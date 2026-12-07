@@ -320,69 +320,133 @@ struct MouseScrollTests {
 }
 
 @Suite("Smooth scrolling")
-struct SmoothScrollerTests {
-    private func run(_ scroller: inout SmoothScroller, maxFrames: Int = 500) -> (x: Int, y: Int, phases: [SmoothScroller.Phase]) {
-        var x = 0, y = 0, phases: [SmoothScroller.Phase] = []
-        while let step = scroller.step() {
-            x += Int(step.dx); y += Int(step.dy); phases.append(step.phase)
-            if phases.count > maxFrames { break }
+struct ScrollAnimatorTests {
+    private let regular = ScrollProfile.make(smoothness: .regular, speed: .medium, precision: false)!
+    private let high = ScrollProfile.make(smoothness: .high, speed: .medium, precision: false)!
+
+    /// Plays frames at 120 fps from `start` until the glide ends.
+    private func run(_ animator: inout ScrollAnimator, from start: Double = 0, maxFrames: Int = 2000)
+        -> (x: Int, y: Int, steps: [ScrollAnimator.Step], duration: Double) {
+        var x = 0, y = 0, steps: [ScrollAnimator.Step] = []
+        var time = start, frames = 0
+        repeat {
+            time += 1.0 / 120
+            frames += 1
+            for step in animator.frame(at: time) {
+                x += Int(step.dx); y += Int(step.dy); steps.append(step)
+            }
+        } while !animator.isIdle && frames < maxFrames
+        return (x, y, steps, time - start)
+    }
+
+    @Test("A lone notch glides exactly its distance")
+    func exactDistance() {
+        var animator = ScrollAnimator(profile: regular)
+        animator.addTick(dx: 0, dy: 1, at: 0)
+        let result = run(&animator)
+        #expect(result.y == Int(regular.minPixels))
+        #expect(result.x == 0)
+    }
+
+    @Test("Spinning the wheel fast goes further per notch")
+    func acceleration() {
+        var slow = ScrollAnimator(profile: regular)
+        for i in 0..<5 { slow.addTick(dx: 0, dy: 1, at: Double(i) * 0.5) }
+        var fast = ScrollAnimator(profile: regular)
+        for i in 0..<5 { fast.addTick(dx: 0, dy: 1, at: Double(i) * 0.02) }
+        let slowDistance = run(&slow, from: 2).y
+        let fastDistance = run(&fast, from: 0.08).y
+        #expect(fastDistance > slowDistance)
+        #expect(Double(fastDistance) <= 5 * regular.maxPixels + 1)
+    }
+
+    @Test("Steady speed + slow-down add up to the distance", arguments: [50.0, 300.0, 2000.0])
+    func plannedDistance(distance: Double) {
+        for profile in [regular, high] {
+            let v = ScrollAnimator.steadyVelocity(distance: distance, duration: 0.15, profile: profile)
+            let total = v * 0.15 + ScrollAnimator.dragDistance(from: v, profile: profile)
+            #expect(abs(total - distance) < 0.01)
         }
-        return (x, y, phases)
     }
 
-    @Test("The glide covers exactly the requested distance", arguments: [40.0, 123.0, -80.0, 7.5])
-    func exactDistance(distance: Double) {
-        var scroller = SmoothScroller()
-        scroller.add(dx: distance / 2, dy: distance)
-        let result = run(&scroller)
-        // Whole pixels only, so a fractional distance may land half a pixel off.
-        #expect(abs(Double(result.y) - distance) <= 0.5)
-        #expect(abs(Double(result.x) - distance / 2) <= 1)
+    @Test("High smoothness glides longer than Regular")
+    func glideLength() {
+        var regularAnimator = ScrollAnimator(profile: regular)
+        regularAnimator.addTick(dx: 0, dy: 1, at: 0)
+        var highAnimator = ScrollAnimator(profile: high)
+        highAnimator.addTick(dx: 0, dy: 1, at: 0)
+        let regularTime = run(&regularAnimator).duration
+        let highTime = run(&highAnimator).duration
+        #expect(highTime > regularTime)
+        #expect(highTime < 2)
     }
 
-    @Test("Phases go began → changed… → ended, like a trackpad")
+    @Test("Trackpad phases: began, changed…, ended, then momentum")
     func phases() {
-        var scroller = SmoothScroller()
-        scroller.add(dx: 0, dy: 120)
-        let phases = run(&scroller).phases
+        var animator = ScrollAnimator(profile: high, sendsMomentum: true)
+        animator.addTick(dx: 0, dy: 1, at: 0)
+        let phases = run(&animator).steps.map(\.phase)
+        #expect(phases.first == .began)
+        let ended = phases.firstIndex(of: .ended)
+        let momentum = phases.firstIndex(of: .momentumBegan)
+        #expect(ended != nil && momentum != nil && ended! < momentum!)
+        #expect(phases.last == .momentumEnded)
+        #expect(animator.isIdle)
+    }
+
+    @Test("Without momentum the whole glide is one gesture")
+    func noMomentum() {
+        var animator = ScrollAnimator(profile: high)
+        animator.addTick(dx: 0, dy: 1, at: 0)
+        let phases = run(&animator).steps.map(\.phase)
         #expect(phases.first == .began)
         #expect(phases.last == .ended)
-        #expect(phases.dropFirst().dropLast().allSatisfy { $0 == .changed })
-        #expect(scroller.isIdle)
-    }
-
-    @Test("High smoothness glides longer than Regular, both end in time",
-          arguments: [(ScrollSmoothness.regular, 50), (.high, 100)])
-    func glideLength(smoothness: ScrollSmoothness, maxFrames: Int) throws {
-        var scroller = SmoothScroller(stepFraction: try #require(smoothness.stepFraction))
-        scroller.add(dx: 0, dy: 400)
-        #expect(run(&scroller).phases.count < maxFrames)
-    }
-
-    @Test("Steps shrink as the glide eases out")
-    func easesOut() {
-        var scroller = SmoothScroller()
-        scroller.add(dx: 0, dy: 200)
-        let first = scroller.step()?.dy ?? 0
-        _ = scroller.step(); _ = scroller.step()
-        let later = scroller.step()?.dy ?? 0
-        #expect(first > later)
+        #expect(!phases.contains(.momentumBegan))
     }
 
     @Test("Reversing direction drops the old glide")
     func directionChange() {
-        var scroller = SmoothScroller()
-        scroller.add(dx: 0, dy: 200)
-        _ = scroller.step()
-        scroller.add(dx: 0, dy: -40)
-        #expect(run(&scroller).y == -40)
+        var animator = ScrollAnimator(profile: regular)
+        animator.addTick(dx: 0, dy: 1, at: 0)
+        _ = animator.frame(at: 1.0 / 120)
+        animator.addTick(dx: 0, dy: -1, at: 1.0 / 120)
+        let result = run(&animator, from: 1.0 / 120)
+        #expect(result.y == -Int(regular.minPixels))
     }
 
-    @Test("Trackpad phase values match macOS")
+    @Test("Quick swipes in a row build up speed")
+    func swipeBoost() {
+        func swipes(_ count: Int) -> Int {
+            var animator = ScrollAnimator(profile: regular)
+            var time = 0.0
+            for _ in 0..<count {
+                for _ in 0..<4 { animator.addTick(dx: 0, dy: 1, at: time); time += 0.03 }
+                time += 0.3
+            }
+            return run(&animator, from: time).y / count
+        }
+        #expect(swipes(4) > swipes(1))
+    }
+
+    @Test("Phase values match macOS")
     func phaseValues() {
-        #expect(MouseEventTap.phaseValue(.began) == 1)
-        #expect(MouseEventTap.phaseValue(.changed) == 2)
-        #expect(MouseEventTap.phaseValue(.ended) == 4)
+        #expect(MouseEventTap.phaseValues(.began) == (1, 0))
+        #expect(MouseEventTap.phaseValues(.changed) == (2, 0))
+        #expect(MouseEventTap.phaseValues(.ended) == (4, 0))
+        #expect(MouseEventTap.phaseValues(.momentumBegan) == (0, 1))
+        #expect(MouseEventTap.phaseValues(.momentumEnded) == (0, 3))
+    }
+
+    @Test("Tick plan: reverse and ⇧ make it horizontal")
+    func tickPlan() {
+        var config = MouseConfig(reverseVertical: true)
+        config.modifiers = [.horizontal: .shift]
+        let input = ScrollPlanner.Input(wholeVertical: 1, acceleratedVertical: 3, wholeHorizontal: 0,
+                                        acceleratedHorizontal: 0, flags: [])
+        #expect(ScrollPlanner.tick(input, config: config) == .glide(dx: 0, dy: -1, multiplier: 1, removeFlags: []))
+        var shifted = input
+        shifted.flags = .maskShift
+        #expect(ScrollPlanner.tick(shifted, config: config) == .glide(dx: -1, dy: 0, multiplier: 1, removeFlags: .maskShift))
     }
 }
 

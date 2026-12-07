@@ -42,12 +42,16 @@ final class MouseEventTap {
 
     // MARK: - Pure helpers (tested)
 
-    /// Values of `kCGScrollPhase…` (began 1, changed 2, ended 4).
-    nonisolated static func phaseValue(_ phase: SmoothScroller.Phase) -> Int64 {
+    /// `kCGScrollPhase…` (began 1, changed 2, ended 4) and `kCGMomentumScrollPhase…`
+    /// (begin 1, continue 2, end 3) values for a step.
+    nonisolated static func phaseValues(_ phase: ScrollAnimator.Phase) -> (scroll: Int64, momentum: Int64) {
         switch phase {
-        case .began: 1
-        case .changed: 2
-        case .ended: 4
+        case .began: (1, 0)
+        case .changed: (2, 0)
+        case .ended: (4, 0)
+        case .momentumBegan: (0, 1)
+        case .momentumChanged: (0, 2)
+        case .momentumEnded: (0, 3)
         }
     }
 
@@ -99,7 +103,7 @@ nonisolated private final class TapWorker: @unchecked Sendable {
     /// A single click waiting to see whether a second one follows.
     private var pendingClick: Timer?
 
-    private var scroller = SmoothScroller()
+    private var animator: ScrollAnimator?
     private var glideTimer: Timer?
     /// Modifier keys and trackpad setting of the last real wheel event, reused for the glide.
     private var glideFlags: CGEventFlags = []
@@ -206,24 +210,33 @@ nonisolated private final class TapWorker: @unchecked Sendable {
             flags: event.flags
         )
 
-        switch ScrollPlanner.plan(input, config: settings) {
+        guard let profile = ScrollProfile.make(
+            smoothness: settings.smoothness, speed: settings.speed, precision: settings.precision
+        ) else {
+            switch ScrollPlanner.plan(input, config: settings) {
+            case .zoom(let zoomIn):
+                KeyCombo(zoomIn ? kVK_ANSI_Equal : kVK_ANSI_Minus, .maskCommand).post()
+                return nil
+            case .scroll(let vertical, let horizontal, let removeFlags):
+                MouseEventTap.write(event, vertical: vertical, horizontal: horizontal)
+                event.flags.subtract(removeFlags)
+                return event
+            }
+        }
+
+        switch ScrollPlanner.tick(input, config: settings) {
         case .zoom(let zoomIn):
             KeyCombo(zoomIn ? kVK_ANSI_Equal : kVK_ANSI_Minus, .maskCommand).post()
             return nil
-
-        case .scroll(let vertical, let horizontal, let removeFlags):
+        case .glide(let dx, let dy, let multiplier, let removeFlags):
+            // Replace the notch with a glide.
             var flags = event.flags
             flags.subtract(removeFlags)
-
-            guard let fraction = settings.smoothness.stepFraction else {
-                MouseEventTap.write(event, vertical: vertical, horizontal: horizontal)
-                event.flags = flags
-                return event
+            if animator?.profile != profile {
+                animator = ScrollAnimator(profile: profile)
             }
-
-            // Replace the notch with a glide.
-            scroller.stepFraction = fraction
-            scroller.add(dx: horizontal * ScrollPlanner.pixelsPerLine, dy: vertical * ScrollPlanner.pixelsPerLine)
+            animator?.sendsMomentum = settings.trackpadSimulation
+            animator?.addTick(dx: dx, dy: dy, multiplier: multiplier, at: ProcessInfo.processInfo.systemUptime)
             glideFlags = flags
             glideTrackpad = settings.trackpadSimulation
             startGlide()
@@ -244,22 +257,28 @@ nonisolated private final class TapWorker: @unchecked Sendable {
     private func stopGlide() {
         glideTimer?.invalidate()
         glideTimer = nil
-        scroller = SmoothScroller(stepFraction: scroller.stepFraction)
     }
 
     private func glideFrame() {
-        guard let step = scroller.step() else {
-            stopGlide()
-            return
-        }
-        // Without trackpad phases there's nothing to "end".
-        if step.phase == .ended && !glideTrackpad { return }
-        if step.phase != .ended && step.dx == 0 && step.dy == 0 { return }
+        guard var animator else { return stopGlide() }
+        let steps = animator.frame(at: ProcessInfo.processInfo.systemUptime)
+        let idle = animator.isIdle
+        self.animator = animator
+        for step in steps { post(step) }
+        if idle { stopGlide() }
+    }
+
+    private func post(_ step: ScrollAnimator.Step) {
+        let isPhaseOnly = step.dx == 0 && step.dy == 0
+        // Without trackpad phases there's nothing to begin or end.
+        if isPhaseOnly && !glideTrackpad { return }
         guard let event = CGEvent(scrollWheelEvent2Source: eventSource, units: .pixel,
                                   wheelCount: 2, wheel1: step.dy, wheel2: step.dx, wheel3: 0)
         else { return }
         if glideTrackpad {
-            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: MouseEventTap.phaseValue(step.phase))
+            let phases = MouseEventTap.phaseValues(step.phase)
+            event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phases.scroll)
+            event.setIntegerValueField(.scrollWheelEventMomentumPhase, value: phases.momentum)
         }
         event.flags = glideFlags
         // No location and not the HID level: posting there with a position
