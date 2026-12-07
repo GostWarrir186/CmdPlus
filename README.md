@@ -55,6 +55,7 @@ Instead of a dozen separate menu bar apps, CmdPlus gives you one lightweight app
 | 📋 | [Clipboard History](#clipboard-history) | Everything you copy, one shortcut away |
 | 🖱️ | [Mouse](#mouse) | Smooth scrolling and actions for any mouse button |
 | 🪟 | [Windows](#windows) | Move and resize windows from the keyboard or the menu bar |
+| 🔁 | [Converter](#converter) | Convert images and PDFs: HEIC, JPEG, PNG, TIFF, PDF |
 
 Every module can be turned on or off in **Settings**. Mouse and Windows are off until you turn them on.
 
@@ -142,6 +143,24 @@ Put the window you're working in exactly where you want it — laid out like mac
 <img src="docs/images/windows.png" width="520" alt="Windows settings: how to use, gaps and a shortcut for every layout">
 </div>
 
+### Converter
+
+Turn a HEIC from your iPhone into a JPEG, a screenshot into a PDF, or a PDF into images — without opening Preview.
+
+- **Drop files** on the Converter window (click its tile in the menu bar) or straight on the tile.
+- **From Finder**: Control-click files → **Quick Actions** (or **Services**) → **Convert to JPEG**, **PNG** or **PDF**.
+- Formats: **JPEG, PNG, HEIC, TIFF and PDF**. Reads HEIC, JPEG, PNG, WebP, TIFF, GIF, BMP, RAW and PDF.
+- **Size**: keep the original or shrink the long side to 3840, 2560, 1920, 1280 or 640 px. Images are never enlarged.
+- **Quality** slider for JPEG, HEIC and PDF.
+- Several images can become **one PDF**, a page each. A multi-page PDF becomes a folder of images.
+- Optionally **remove location and camera info**.
+- Originals are never touched: results are saved next to them (or in Downloads) with Finder-style names like `Photo 2.jpg`.
+- Everything runs on your Mac with system frameworks, one file at a time in the background.
+
+<div align="center">
+<img src="docs/images/converter.png" width="380" alt="Converter window: drop zone, format, size, quality and results">
+</div>
+
 ### General
 
 - **Open at Login**, quietly — just the menu bar icon, no windows.
@@ -204,7 +223,7 @@ CmdPlus asks for a permission only when you turn on the feature that needs it, a
 - [x] App shell and **Clipboard History**
 - [x] **Mouse**: smooth and reversible scrolling, actions for any extra button
 - [x] **Windows**: layouts and arranging with shortcuts or from the menu bar
-- [ ] File converter
+- [x] **Converter**: images and PDFs, from the menu bar or Finder
 - [ ] System monitor
 - [ ] Small tools: sleep and power, QR and Wi-Fi, currency rates, color picker, text converter, hide menu bar icons, Windows-friendly shortcuts
 - [ ] 1.0 polish: onboarding, more languages, "What's New", settings export, app icon, release builds

@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ and %lld more" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ и ещё %lld"
+          }
+        }
+      }
+    },
     "%lld" : {
       "localizations" : {
         "ru" : {
@@ -87,6 +97,66 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "%1$lld из %2$lld"
+          }
+        }
+      }
+    },
+    "%lld pages → %@" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Страниц: %lld → %@"
+          }
+        }
+      }
+    },
+    "1280 px" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1280 пикс."
+          }
+        }
+      }
+    },
+    "1920 px (Full HD)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1920 пикс. (Full HD)"
+          }
+        }
+      }
+    },
+    "2560 px" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2560 пикс."
+          }
+        }
+      }
+    },
+    "3840 px (4K)" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3840 пикс. (4K)"
+          }
+        }
+      }
+    },
+    "640 px" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "640 пикс."
           }
         }
       }
@@ -187,6 +257,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Почти развернуть"
+          }
+        }
+      }
+    },
+    "Already a PDF" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уже PDF"
           }
         }
       }
@@ -331,7 +411,26 @@
         }
       }
     },
-    "Cancel" : {},
+    "Can't read this file" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось прочитать файл"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отменить"
+          }
+        }
+      }
+    },
     "Center" : {
       "localizations" : {
         "ru" : {
@@ -358,6 +457,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Символов"
+          }
+        }
+      }
+    },
+    "Choose Files…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать файлы…"
           }
         }
       }
@@ -408,6 +517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Клик"
+          }
+        }
+      }
+    },
+    "Click the CmdPlus icon in the menu bar, open Converter and drop files into its window." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите значок CmdPlus в строке меню, откройте «Конвертер» и перетащите файлы в его окно."
           }
         }
       }
@@ -522,6 +641,96 @@
         }
       }
     },
+    "Combine images into one PDF" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Объединить картинки в один PDF"
+          }
+        }
+      }
+    },
+    "Conversion" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертация"
+          }
+        }
+      }
+    },
+    "Convert" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертировать"
+          }
+        }
+      }
+    },
+    "Convert images and PDFs: HEIC, JPEG, PNG, TIFF, PDF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертация картинок и PDF: HEIC, JPEG, PNG, TIFF, PDF."
+          }
+        }
+      }
+    },
+    "Converted: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово: %lld"
+          }
+        }
+      }
+    },
+    "Converted: %lld, failed: %lld" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Готово: %lld, с ошибкой: %lld"
+          }
+        }
+      }
+    },
+    "Converter" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертер"
+          }
+        }
+      }
+    },
+    "Converter is turned off" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертер выключен"
+          }
+        }
+      }
+    },
+    "Converting %lld of %lld…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертация %lld из %lld…"
+          }
+        }
+      }
+    },
     "Copied" : {
       "localizations" : {
         "ru" : {
@@ -558,6 +767,16 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Скопируйте что-нибудь, и оно появится здесь."
+          }
+        }
+      }
+    },
+    "Couldn't save the result" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось сохранить результат"
           }
         }
       }
@@ -622,12 +841,32 @@
         }
       }
     },
+    "Downloads Folder" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В папку «Загрузки»"
+          }
+        }
+      }
+    },
     "Dragging a window to the edge of the screen to tile it is built into macOS." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Раскладывать окна перетаскиванием к краю экрана умеет сама macOS."
+          }
+        }
+      }
+    },
+    "Drop images or PDFs here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перетащите сюда картинки или PDF"
           }
         }
       }
@@ -659,6 +898,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Например, ⌥⌘4. Esc — отмена."
+          }
+        }
+      }
+    },
+    "Format" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Формат"
           }
         }
       }
@@ -1073,6 +1322,16 @@
         }
       }
     },
+    "Next to the Original" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рядом с оригиналом"
+          }
+        }
+      }
+    },
     "No Items" : {
       "localizations" : {
         "ru" : {
@@ -1109,6 +1368,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Нет"
+          }
+        }
+      }
+    },
+    "Not an image or PDF" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не картинка и не PDF"
           }
         }
       }
@@ -1153,6 +1422,16 @@
         }
       }
     },
+    "Open Converter…" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть конвертер…"
+          }
+        }
+      }
+    },
     "Open Login Items" : {
       "localizations" : {
         "ru" : {
@@ -1173,12 +1452,52 @@
         }
       }
     },
+    "Open the converter or drop files here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть конвертер или перетащить сюда файлы"
+          }
+        }
+      }
+    },
+    "Or Control-click files in Finder and choose Quick Actions → Convert to JPEG, PNG or PDF." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или нажмите на файлы в Finder с Control и выберите «Быстрые действия» → «Конвертировать в JPEG», PNG или PDF."
+          }
+        }
+      }
+    },
     "Or click the CmdPlus icon in the menu bar and pick a layout in the Windows tile." : {
       "localizations" : {
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Или нажмите на значок CmdPlus в строке меню и выберите схему в плитке «Окна»."
+          }
+        }
+      }
+    },
+    "Original Size" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Исходный размер"
+          }
+        }
+      }
+    },
+    "Originals are never changed: results are saved as new files." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оригиналы не меняются: результат сохраняется новыми файлами."
           }
         }
       }
@@ -1304,6 +1623,16 @@
         }
       }
     },
+    "Quality" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Качество"
+          }
+        }
+      }
+    },
     "Quarters" : {
       "localizations" : {
         "ru" : {
@@ -1335,6 +1664,16 @@
         }
       }
     },
+    "Reads HEIC, JPEG, PNG, WebP, TIFF, GIF, BMP, RAW and PDF. A PDF with several pages becomes a folder of images." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает HEIC, JPEG, PNG, WebP, TIFF, GIF, BMP, RAW и PDF. Многостраничный PDF превращается в папку с картинками."
+          }
+        }
+      }
+    },
     "Record Shortcut" : {
       "localizations" : {
         "ru" : {
@@ -1361,6 +1700,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Удалить"
+          }
+        }
+      }
+    },
+    "Remove Location and Camera Info" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалять геопозицию и данные камеры"
           }
         }
       }
@@ -1486,6 +1835,16 @@
         }
       }
     },
+    "Save To" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сохранять"
+          }
+        }
+      }
+    },
     "Saved Items" : {
       "localizations" : {
         "ru" : {
@@ -1580,7 +1939,7 @@
       "localizations" : {
         "ru" : {
           "stringUnit" : {
-            "state" : "machine_translated",
+            "state" : "translated",
             "value" : "Показать в Finder"
           }
         }
@@ -1686,6 +2045,16 @@
         }
       }
     },
+    "The PDF is password-protected" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF защищён паролем"
+          }
+        }
+      }
+    },
     "Theme" : {
       "localizations" : {
         "ru" : {
@@ -1702,6 +2071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "По третям"
+          }
+        }
+      }
+    },
+    "To %@ · drop files here" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "В %@ · перетащите файлы"
           }
         }
       }
@@ -1762,6 +2141,26 @@
           "stringUnit" : {
             "state" : "machine_translated",
             "value" : "Попробуйте другие слова или другой фильтр."
+          }
+        }
+      }
+    },
+    "Turn On and Convert" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включить и конвертировать"
+          }
+        }
+      }
+    },
+    "Turn it on to convert files from Finder. You can turn it off again in CmdPlus Settings." : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Включите его, чтобы конвертировать файлы из Finder. Выключить можно в настройках CmdPlus."
           }
         }
       }

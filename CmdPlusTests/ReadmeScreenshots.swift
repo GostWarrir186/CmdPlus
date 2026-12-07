@@ -80,6 +80,36 @@ struct ReadmeScreenshots {
             scheme: .dark
         )
 
+        // Converter: convert a few generated files so the window shows real results.
+        let converterSettings = ConverterSettings(defaults: env.defaults)
+        converterSettings.format = .heic
+        converterSettings.size = .px1920
+        let converter = ConverterModule(settings: converterSettings)
+        let demoFiles = try DemoData.converterFiles(in: env.directory)
+        converter.convert(demoFiles)
+        while converter.isConverting { try await Task.sleep(for: .milliseconds(50)) }
+        try await snapshot(
+            Showcase(scheme: .dark) {
+                ConverterView(module: converter)
+                    .frame(height: 560)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .clipShape(.rect(cornerRadius: 16))
+            },
+            name: "converter",
+            scheme: .dark
+        )
+        try await snapshot(
+            Showcase(scheme: .dark) {
+                ConverterSettingsView(module: converter)
+                    .environment(ModuleManager.shared)
+                    .frame(width: 640, height: 650)
+                    .background(Color(nsColor: .windowBackgroundColor))
+                    .clipShape(.rect(cornerRadius: 16))
+            },
+            name: "converter-settings",
+            scheme: .dark
+        )
+
         try await snapshot(AppLogo(), name: "logo", scheme: .light)
     }
 
@@ -205,6 +235,33 @@ private enum DemoData {
                           sourceAppName: "Messages"),
         ]
         try JSONEncoder().encode(items).write(to: directory.appending(path: "history.json"))
+    }
+
+    /// Photos, a scanned contract and a stray text file for the converter screenshot.
+    @MainActor
+    static func converterFiles(in directory: URL) throws -> [URL] {
+        let folder = directory.appending(path: "convert", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var urls = try [
+            ("IMG_2041", [Color.orange, .pink, .purple]),
+            ("IMG_2042", [Color.teal, .blue, .indigo]),
+            ("Screenshot 2026-12-01", [Color.mint, .green, .teal]),
+        ].map { folder.appending(path: try makeImage(named: $0.0, in: folder, colors: $0.1)) }
+
+        let contract = folder.appending(path: "Contract.pdf")
+        var box = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let context = try #require(CGContext(contract as CFURL, mediaBox: &box, nil))
+        for _ in 0..<3 {
+            context.beginPage(mediaBox: &box)
+            context.endPage()
+        }
+        context.closePDF()
+        urls.append(contract)
+
+        let notes = folder.appending(path: "notes.txt")
+        try Data("todo".utf8).write(to: notes)
+        urls.append(notes)
+        return urls
     }
 
     @MainActor

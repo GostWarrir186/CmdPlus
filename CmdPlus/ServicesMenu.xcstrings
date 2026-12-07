@@ -1,0 +1,36 @@
+{
+  "sourceLanguage" : "en",
+  "version" : "1.0",
+  "strings" : {
+    "Convert to JPEG" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертировать в JPEG"
+          }
+        }
+      }
+    },
+    "Convert to PNG" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертировать в PNG"
+          }
+        }
+      }
+    },
+    "Convert to PDF" : {
+      "localizations" : {
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Конвертировать в PDF"
+          }
+        }
+      }
+    }
+  }
+}

@@ -28,5 +28,6 @@ enum ModuleRegistry {
         ClipboardHistoryModule.descriptor,
         MouseModule.descriptor,
         WindowsModule.descriptor,
+        ConverterModule.descriptor,
     ]
 }
