@@ -167,6 +167,7 @@ Turn a HEIC from your iPhone into a JPEG, a screenshot into a PDF or a PDF into 
 ### General
 
 - **Open at Login**, quietly — just the menu bar icon, no windows.
+- **Open from the notch**: click the notch — or rest the pointer in it — and the panel grows out of it. While you hold, a line runs around the notch in the color you pick; the hold time is up to you. Inside the menu bar the panel stays as narrow as the notch, so your menu bar icons stay visible. Screens without a notch use the top center.
 - **Appearance**: System, Light or Dark.
 - **Language**: System, English or Русский.
 
