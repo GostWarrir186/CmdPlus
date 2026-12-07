@@ -5,6 +5,8 @@ struct MenuBarPanel: View {
     @Environment(ModuleManager.self) private var modules
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dismiss) private var dismiss
+    /// Set when the panel isn't the menu bar window (the notch island closes itself).
+    var close: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -31,6 +33,11 @@ struct MenuBarPanel: View {
         }
         .padding(Design.Panel.padding)
         .frame(width: 340)
+        .environment(\.closePanel, ClosePanelAction(run: closePanel))
+    }
+
+    private func closePanel() {
+        if let close { close() } else { dismiss() }
     }
 
     /// Control Center-style header: title on the left, round buttons on the right.
@@ -44,7 +51,7 @@ struct MenuBarPanel: View {
 
             Button("Settings…", systemImage: "gearshape") {
                 // Close the panel so it doesn't sit on top of Settings.
-                dismiss()
+                closePanel()
                 // Without a Dock icon, Settings has to be brought forward explicitly.
                 NSApp.activate()
                 openSettings()
@@ -63,4 +70,14 @@ struct MenuBarPanel: View {
         .buttonBorderShape(.circle)
         .controlSize(.large)
     }
+}
+
+/// Closes whichever panel the tiles are in: the menu bar window or the notch island.
+struct ClosePanelAction {
+    let run: () -> Void
+    func callAsFunction() { run() }
+}
+
+extension EnvironmentValues {
+    @Entry var closePanel = ClosePanelAction(run: {})
 }

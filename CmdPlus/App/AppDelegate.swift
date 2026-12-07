@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Start modules on the next run loop pass so launch feels instant.
         Task { @MainActor in
             ModuleManager.shared.startEnabledModules()
+            NotchPanelController.shared.start()
         }
     }
 

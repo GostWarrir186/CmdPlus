@@ -5,7 +5,7 @@ import SwiftUI
 /// picture of where the window goes, with its name.
 struct WindowsTileView: View {
     let module: WindowsModule
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.closePanel) private var dismiss
     /// Collapsed every time the panel opens, so the panel stays compact.
     @State private var isExpanded = false
 

@@ -4,7 +4,7 @@ import SwiftUI
 /// no item list here, so the panel opens instantly and doesn't load thumbnails.
 struct ClipboardTileView: View {
     let module: ClipboardHistoryModule
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.closePanel) private var dismiss
 
     var body: some View {
         let descriptor = ClipboardHistoryModule.descriptor
